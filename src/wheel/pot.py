@@ -173,18 +173,28 @@ class Pot:
                 return False, n + 1
         return True, n + 1
 
-    def pull(self, r, h, passes=20, dr=0.004, thin=0.15, gap=1.0, tol=0.0015, stall=0.0002):
-        """Scripted move that replans every pass from the clay's actual outline: a gentle step towards (r, h), until it is within
-        tol of it, stops getting closer (best of the last three passes improves by less than stall), or runs out of passes."""
-        e = [outline_error(*self.outline(), r, h)]
+    def pull(self, r, h, passes=20, dr=0.004, thin=0.15, gap=0.9, tighter=0.0, gap_min=0.6, tol=0.0015, stall=0.0002):
+        """Scripted move that replans every pass from the clay's actual outline: a gentle step towards (r, h), until it is within tol
+        of it or runs out of passes. When a pass gains less than stall, the pinch closes by `tighter` (a fraction of the target wall)
+        down to gap_min; with nothing left to tighten, two such passes in a row end the move."""
+        best, idle = outline_error(*self.outline(), r, h), 0
         for k in range(passes):
             r0, h0 = self.outline(); mean = lambda r, h: self.wall(r, h, np.linspace(self.floor, h, 50)).mean()
             f = 1 / max(1, np.abs(r0 - r).max() / dr, abs(np.log(mean(r0, h0) / mean(r, h))) / thin)
             if not self.trace(r0 + (r - r0) * f, h0 + (h - h0) * f, gap=gap):
                 return False, k + 1
-            e.append(outline_error(*self.outline(), r, h))
-            if e[-1] < tol or (k >= 3 and min(e[:-3]) - min(e[-3:]) < stall):
+            e = outline_error(*self.outline(), r, h); gained = best - e; best = min(best, e)
+            if e < tol:
                 break
+            if gained >= stall:
+                idle = 0
+            elif tighter and gap - tighter >= gap_min - 1e-9:
+                gap -= tighter
+            else:
+                idle += 1
+                if idle == 2:
+                    break
+        self.gap = gap
         return True, k + 1
 
     def _regrid(self):

@@ -2,8 +2,8 @@
 
 The same 40 moves and 8 throws as 03_real_pot_check.py. Default: 18 kPa (the measured yield) on a wheel that slows once the pot is
 wider than 6 cm, keeping its surface speed (about 50 rpm at 18 cm). Add "all" for 15 and 21 kPa (their +/-15%) and a fixed 150 rpm.
-The fingers replan every pull from the clay's actual shape (Pot.pull), are five times stiffer than before, and pinch 10% tighter than
-the target wall. Each result is a line in data/outputs/03b_real_clay.jsonl; moves inside a throw also go to 03b_progress.jsonl.
+The fingers replan every pull from the clay's actual shape (Pot.pull) and pinch 10% tighter than the target wall, or tighter still
+when a pull stops making progress. Stiffer fingers collapse the pots (03c_finger_check.py). Each result is a line in data/outputs/03b_real_clay.jsonl; moves inside a throw also go to 03b_progress.jsonl.
 Takes hours; stop and start freely, finished jobs are skipped.
 Usage: python scripts/03b_real_clay.py [processes] [all]
 """
@@ -24,7 +24,7 @@ from src.wheel.pot import Pot, outline_error  # noqa: E402
 from src.wheel.scene import Clay  # noqa: E402
 
 OUT = ROOT / "data/outputs/03b_real_clay.jsonl"
-SEED, N, SLOW_FROM, KP, GAP, PASSES = 0, 40, .06, 1e5, .9, 20
+SEED, N, SLOW_FROM, KP, GAP, TIGHTER, PASSES = 0, 40, .06, 2e4, .9, .1, 20
 
 
 def pot(r, h, shape, kg, ys, slow):
@@ -45,7 +45,7 @@ def state(p):
 
 def move(i, ys, slow):
     q = bench.moves(bench.load("train")).iloc[i]; p = pot(q.r_cm_from, q.height_cm_from, q["shape"], q.clay_kg, ys, slow)
-    e0 = err(p, q.r_cm_to, q.height_cm_to); ok, n = p.pull(q.r_cm_to / 100, q.height_cm_to / 100, PASSES, gap=GAP)
+    e0 = err(p, q.r_cm_to, q.height_cm_to); ok, n = p.pull(q.r_cm_to / 100, q.height_cm_to / 100, PASSES, gap=GAP, tighter=TIGHTER)
     return dict(shape=q["shape"], kg=q.clay_kg, step=int(q.step), potter=q.potter, ok=ok, passes=n, h_from=round(q.height_cm_from, 1),
                 h_to=round(q.height_cm_to, 1), err_before=e0, err_after=err(p, q.r_cm_to, q.height_cm_to), **state(p))
 
@@ -56,7 +56,7 @@ def throw(name, ys, slow):
     c = d.groupby("throw_id").n_steps.first().sort_values(kind="stable"); g = d[d.throw_id == c.index[len(c) // 2]]
     q, last = g.iloc[0], g.iloc[-1]; p = pot(q.r_cm, q.height_cm, shape, kg, ys, slow); e0 = err(p, last.r_cm, last.height_cm); log, ok = [], True
     for _, q in g.iloc[1:].iterrows():
-        ok, n = p.pull(q.r_cm / 100, q.height_cm / 100, PASSES, gap=GAP)
+        ok, n = p.pull(q.r_cm / 100, q.height_cm / 100, PASSES, gap=GAP, tighter=TIGHTER)
         log.append(dict(step=int(q.step), ok=ok, passes=n, h_to=round(q.height_cm, 1), err=err(p, q.r_cm, q.height_cm), **state(p)))
         with OUT.with_name("03b_progress.jsonl").open("a") as o:
             o.write(json.dumps(dict(key=name, yield_pa=ys, slow=slow, moves=len(g) - 1, **log[-1])) + "\n")

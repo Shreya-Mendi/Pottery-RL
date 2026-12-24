@@ -107,3 +107,9 @@ Leaves for Shreya: the PPO reward, the CEM cost, and the step rule in step 10.
   clay strength with the slowing wheel. Other strengths move to step 9. Step 6 (speed) now has to come before step 5.
 - 2026-12-24, step 3: six worker processes from the stopped run kept going in the background for 55 minutes, so every timing taken in that
   window (including the 13 minutes above) is too slow, by roughly half. Results are unaffected; only speed was.
+- 2026-12-24, step 3: the 48-run check was stopped after 17 single moves: 5 finished, against 14 for the earlier setup on the same moves.
+  Finger stiffness was the cause. On six moves, stiff fingers (1e5 N/m) finished 0 of 12 and normal ones (2e4 N/m) 12 of 12, with or
+  without the 10% tighter pinch (`data/outputs/03c_fingers.json`). Back to normal fingers. The improvement logged above came from two easy
+  early throws and did not hold up.
+- 2026-12-24, step 3: being tested now: a pinch that tightens only when a pull stops making progress, on early and late moves together.
+  No long run starts until this passes on both.
