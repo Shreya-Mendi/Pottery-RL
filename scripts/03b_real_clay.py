@@ -6,11 +6,13 @@ The fingers replan every pull from the clay's actual shape (Pot.pull) and pinch 
 collapse the pots (03c_finger_check.py), and so did tightening the pinch further when a pull stalls (2 of 8 cases, see PLAN.md log).
 Pulls start gentle and push harder only when the clay barely responds, and the base may narrow (Pot.pull: low, adapt, foot).
 Each result is a line in data/outputs/03b_real_clay.jsonl; moves inside a throw also go to 03b_progress.jsonl.
-Takes hours; stop and start freely, finished jobs are skipped.
+Takes hours; stop and start freely: finished jobs are skipped, and a throw carries on from its last finished move (03b_state/).
+Single moves run first, because the pass mark is on them.
 Usage: python scripts/03b_real_clay.py [processes] [all]
 """
 import json
 import os
+import pickle
 import sys
 import time
 from concurrent.futures import ProcessPoolExecutor, as_completed
@@ -28,6 +30,7 @@ from src.wheel.scene import Clay  # noqa: E402
 OUT = ROOT / "data/outputs/03b_real_clay.jsonl"
 SEED, N, SLOW_FROM, KP, GAP, PASSES = 0, 40, .06, 2e4, .9, 60
 PULL = dict(low=.004, adapt=True, foot=True)      # the version that passed all ten cases of 03d_stop_rule_check.py
+STATE = ("W", "steps", "wall_s", "sim_s", "fmax")
 
 
 def pot(r, h, shape, kg, ys, slow):
@@ -63,7 +66,10 @@ def throw(name, ys, slow):
     d = bench.load("train"); d = d[(d["shape"] == shape) & (d.clay_kg == kg)]
     c = d.groupby("throw_id").n_steps.first().sort_values(kind="stable"); g = d[d.throw_id == c.index[len(c) // 2]]
     q, last = g.iloc[0], g.iloc[-1]; p = pot(q.r_cm, q.height_cm, shape, kg, ys, slow); e0 = err(p, last.r_cm, last.height_cm); log, ok = [], True
-    for _, q in g.iloc[1:].iterrows():
+    save = OUT.with_name("03b_state") / f"{name} {ys:.0f} {slow}.pkl".replace(" ", "_"); save.parent.mkdir(exist_ok=True)
+    if save.exists():                             # between moves the wall grid and these counters are the pot's whole state
+        old, log = pickle.loads(save.read_bytes()); vars(p).update(old)
+    for _, q in g.iloc[1 + len(log):].iterrows():
         ok, n = p.pull(q.r_cm / 100, q.height_cm / 100, PASSES, gap=GAP, **PULL)
         log.append(dict(step=int(q.step), ok=ok, passes=n, h_to=round(q.height_cm, 1), err=err(p, q.r_cm, q.height_cm),
                         thinnest=thinnest(p, q.r_cm, q.height_cm), **state(p)))
@@ -71,6 +77,7 @@ def throw(name, ys, slow):
             o.write(json.dumps(dict(key=name, yield_pa=ys, slow=slow, moves=len(g) - 1, **log[-1])) + "\n")
         if not ok:
             break
+        tmp = save.with_suffix(".tmp"); tmp.write_bytes(pickle.dumps(({k: getattr(p, k) for k in STATE}, log))); tmp.replace(save)
     return dict(throw_id=int(last.throw_id), shape=shape, kg=kg, ok=ok, moves_done=len(log) - (not ok), moves=len(g) - 1, h_from=round(g.iloc[0].height_cm, 1),
                 h_to=round(last.height_cm, 1), err_before=e0, err_after=err(p, last.r_cm, last.height_cm), log=log, **state(p))
 
@@ -85,7 +92,7 @@ if __name__ == "__main__":
     done = {(r["kind"], r["key"], r["yield_pa"], r["slow"]) for r in map(json.loads, OUT.read_text().splitlines())} if OUT.exists() else set()
     jobs = []
     for ys, s in ((18e3, True), *(((18e3, False), (15e3, True), (21e3, True), (15e3, False), (21e3, False)) if "all" in sys.argv else ())):
-        jobs += [("throw", k, ys, s) for k in names] + [("move", i, ys, s) for i in rows]
+        jobs += [("move", i, ys, s) for i in rows] + [("throw", k, ys, s) for k in names]
     jobs = [j for j in jobs if j not in done]; os.chdir(ROOT / "data/outputs"); t = time.time()
     with ProcessPoolExecutor(int(sys.argv[1]) if len(sys.argv) > 1 else 8, max_tasks_per_child=8) as ex:
         for f in as_completed([ex.submit(run, *j) for j in jobs]):

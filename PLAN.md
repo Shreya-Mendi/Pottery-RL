@@ -155,3 +155,35 @@ Leaves for Shreya: the PPO reward, the CEM cost, and the step rule in step 10.
   it is judged on the other 34 moves and four 2.25 kg throws. Pass mark, set before running: at most 3 of the 34 moves collapse, and the median error
   of the 34 is at most 0.2 cm. The four throws are reported, with no pass mark. If it fails, stop and fix before step 4.
 - Numbers logged above for one-off probes (glued base, step sizes, low start) came from throwaway scripts that are not in the repo.
+- 2026-12-24, step 3: the 48-run check hit a 2-hour limit after the large vase (0.97 cm off) and large sphere (0.45 cm off), both without collapse, and before any
+  of the 34 moves with the pass mark. Restarted with single moves first; settings and pass mark unchanged. Throws now carry on from their last finished move
+  (tested: a throw interrupted after move 1 ends the same as one that ran straight through).
+- 2026-12-24, step 6: Shreya reports the Colab GPU does not work. From reading its source, MuJoCo Warp 4.0.0 has code for solid clay that yields; not run yet. The newest
+  standard Warp needs NVIDIA driver 580+ and a Turing or newer GPU (a T4 counts, a P100 does not). Older drivers need the "+cu12" build.
+- 2026-12-24, step 6: MuJoCo Warp runs our clay, tested on a CPU only (move 2145, first pull). In 4.0.0 with our 100 solver iterations it blew up at 0.98 s, once
+  the fingers pressed hard; about 200 iterations carried it past that point. In 4.2.0 with 300 iterations it finished the whole pull, never more than 0.26 mm from MuJoCo 4.2.0 when compared
+  every 0.2 s (`data/outputs/06_warp_vs_mujoco_cpu.txt`). GPU speed is not known yet: `scripts/06_gpu_check.ipynb` measures it on Kaggle.
+- 2026-12-24, step 6: plain MuJoCo 4.2.0 ran 1.5-1.9 times faster than 4.0.0 side by side, with outline errors within 0.001 cm (moves 2145 and 3025, up to two pulls). Not adopted
+  yet: the 48-run check stays on 4.0.0, and a switch needs the ten cases to pass again.
+- 2026-12-24, step 3: the 34 untuned moves PASS, right at the limit: 3 collapsed (3 allowed: moves 689, 2557, 3201) and the median error is 0.14 cm (0.2 allowed).
+  The mean is 0.23 cm and 7 of 34 end more than 0.2 cm off. One collapse (689) and one large vase move (3341) are far off, 2.07 and 0.92 cm.
+  `data/outputs/03b_real_clay.jsonl`. The remaining throws are still running.
+- 2026-12-24, step 4 starts. Fixed before computing any stress (`scripts/04_stress_routes.py`), training potters only:
+  Stress = peak Von Mises under the pot's own weight, as in step 3. Used share = stress / 18 kPa. The wall follows the finished-pot ratio, fading to even
+  where the wall is still twice as thick. Checked against an even wall, the ratio with no fade, and a spinning wheel (150 rpm, slowing past 6 cm).
+  Fingers are left out, so this is the margin of the standing pot, not of the pull.
+  Timing: used share against step / last step, and how much of the rise from first to highest falls in the last third of the steps (even spending = 1/3).
+  Communities: average each potter over the eight pot types first, then compare the 12 potters with an exact permutation test.
+  Tolerance for a potter, form and mass: the median outline error between pairs of that potter's own finished repeats.
+  Added, because it previews the headline: the same stress along evenly spaced steps (route b) between the same start and end, in-between shapes only.
+- 2026-12-24, step 3: the 48-run check hit its 2-hour limit a second time, with all 40 moves and two throws done. Restarted for the last six throws, which have no pass mark.
+- 2026-12-24, step 4 result (`04_report.json`, `04_bump_check.json`, `04_stress.png`), 475 throws, 12 training potters, standing pot only:
+  Margin: a throw's highest stress averages 39% of the clay's limit (95% interval 36-42%), so about 60% is left. With an even wall it is 50%, with the unfaded ratio 35%.
+  By form it runs from 23% (small cylinder) to 60% (large vase). Two of 475 throws go over 100%, which cannot be right for pots that stood, so the assumed wall is wrong there.
+  Timing: little is spent in the first quarter, most between 30% and 80% of the steps, and the peak comes at 73% on average. The last third holds 25% of the rise
+  (interval 18-32%; even spending = 33%), so experts do not save the risk for the end.
+  Communities: no clear difference with the main wall (p 0.06-0.64). With other walls some gaps fall under 0.05, but which ones depends on the wall, and it is 6, 3 and 3 potters.
+  Against evenly spaced steps: potters' in-between shapes carry MORE stress, by 6.1 points at the highest (4.5-7.6), in 12 of 12 potters, with every wall and with spin.
+  Smoothing out tracing bumps (added after seeing this, one trial per cell) shrinks it from 4.9 to 3.6 points (2.4-4.8), still 12 of 12. They go tall early (15.2 against 11.3 cm at the halfway step) and shape later.
+  So if potters' steps help the robot, lower own-weight stress is not why. Finger load is not covered here; step 5 tests it.
+  Success tolerance: median 0.36 cm, from 0.12 to 1.02 by potter, form and mass (`04_tolerance.csv`).
