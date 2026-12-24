@@ -105,12 +105,45 @@ class Pot:
         zz = np.linspace(0, z.max(), n); k = np.argsort(z, kind="stable")
         return np.interp(zz, z[k], r[k]), float(z.max())
 
+    def wall_now(self, n=30):
+        """Actual wall, m, across the wall at n equal heights from the floor to the outer rim, the way wall() defines the target.
+        Not the gap between matching inner and outer points: a flared rim tilts, and that gap is then far too small."""
+        r, z = np.hypot(self.W[..., 0], self.W[..., 1]).mean(0), self.W[..., 2].mean(0); zz = np.linspace(self.floor, z[1].max(), n)
+        side = lambda s: np.interp(zz, np.maximum.accumulate(z[s]), r[s])
+        return zz, side(1) - side(0)
+
+    def narrow_foot(self):
+        """Move the foot (the ring stuck to the wheel) in to the outer radius of the level just above it; it never moves out.
+        A rule, not simulated sliding: during a pass the foot is still glued. The clay it gives up goes to the inside of the wall, so
+        the volume is kept and the pot gains no height. Returns how far the foot moved on average, m."""
+        W = self.W; vol = lambda: tet_volumes(*self.mesh()[:2]).sum(); v = vol()
+        r, th = np.hypot(W[..., 0], W[..., 1]), np.arctan2(W[..., 1], W[..., 0])
+        cut = np.maximum(r[:, 1, 0] - r[:, 1, 1], 0); r[:, 1, 0] -= cut; r[:, 0, 0] = np.maximum(r[:, 0, 0] - cut, 1.6 * HOLE); inner = r[:, 0, 1:].copy()
+        def put(d):
+            r[:, 0, 1:] = np.maximum(inner - d, 1.6 * HOLE); W[..., 0], W[..., 1] = r * np.cos(th), r * np.sin(th)
+        lo, hi = 0.0, .01
+        for _ in range(25):
+            mid = (lo + hi) / 2; put(mid); lo, hi = (mid, hi) if vol() < v else (lo, mid)
+        put(hi)
+        return float(cut.mean())
+
+    def low_share(self, r=None, h=None):
+        """Share of the clay below the height where the fingers normally start, now or for a target outline (r, h)."""
+        z0 = self.floor + FINGER_R; now = r is None
+        if now:
+            r, h = self.outline()
+        z = np.linspace(0, h, 801); ro = np.interp(z, np.linspace(0, h, len(r)), r)
+        w = np.interp(z, *self.wall_now()) if now else self.wall(r, h, z)
+        ri = np.maximum(ro - w, 0); ri[z < self.floor] = 0; a = ro ** 2 - ri ** 2; k = z <= z0
+        return float(np.trapezoid(a[k], z[k]) / np.trapezoid(a, z))
+
     def wobble(self):
         o = self.W[:, 1]
         return float(np.ptp(np.hypot(o[..., 0], o[..., 1]), 0).max())
 
-    def trace(self, r, h, speed=0.030, gap=1.0, shift=0.0):
+    def trace(self, r, h, speed=0.030, gap=1.0, shift=0.0, low=None):
         """Run both fingers up the target outline once, gap times the target wall apart and moved outward by shift (per level of r).
+        low: height (m) where the outer finger starts, pressing the pot's foot in while the inner finger waits at its own start; None = level.
         Returns False if the mesh inverts."""
         om = self.spin(r); speed = speed * om / self.om      # same climb per turn at any wheel speed
         fr = FINGER_R; zt = np.linspace(0, h, len(r))
@@ -119,6 +152,9 @@ class Pot:
         w = gap * self.wall(r, h, z); nx, nz = 1 / np.hypot(1, dr), -dr / np.hypot(1, dr)
         out = np.c_[ro + fr * nx, z + fr * nz]
         inn = np.c_[np.maximum(ro - w - fr * nx, 0), np.maximum(z - fr * nz, self.floor + fr)]
+        if low is not None and low < z[0]:
+            zl = np.arange(low, z[0], z[1] - z[0]); out = np.vstack([np.c_[np.interp(zl, zt, r + shift) + fr, zl], out])
+            inn = np.vstack([np.repeat(inn[:1], len(zl), 0), inn]); z = np.r_[zl, z]
         # approach from open space, trace, leave
         rmax = np.hypot(self.W[:, 1, :, 0], self.W[:, 1, :, 1]).max()
         o0 = np.array([max(rmax + fr + .01, out[0, 0]), out[0, 1]]); i0 = np.array([0.0, inn[0, 1]])
@@ -173,20 +209,32 @@ class Pot:
                 return False, n + 1
         return True, n + 1
 
-    def pull(self, r, h, passes=20, dr=0.004, thin=0.15, gap=0.9, tighter=0.0, gap_min=0.6, tol=0.0015, stall=0.0002):
+    def pull(self, r, h, passes=60, dr=0.004, thin=0.15, gap=0.9, tighter=0.0, gap_min=0.6, tol=0.0015, stall=0.0002, climb=0.0005, low=None, adapt=False, foot=False):
         """Scripted move that replans every pass from the clay's actual outline: a gentle step towards (r, h), until it is within tol
-        of it or runs out of passes. When a pass gains less than stall, the pinch closes by `tighter` (a fraction of the target wall)
-        down to gap_min; with nothing left to tighten, two such passes in a row end the move."""
-        best, idle = outline_error(*self.outline(), r, h), 0
+        of it or runs out of passes. When a pass gains less than stall on the outline and less than climb on the height (a tall pull
+        grows about 1.5 mm a pass long before its outline error moves), the pinch closes by `tighter` (a fraction of the target wall)
+        down to gap_min; with nothing left to tighten, two such passes in a row end the move.
+        adapt: start with gentle steps and double them (up to 4x) after a pass that achieves under 30% of what it asked; use the low start
+        only while the pot holds at least 5% more of its clay below the fingers' normal start than the target does.
+        foot: let the base narrow after every pass (narrow_foot)."""
+        grow = 1; share = self.low_share(r, h)
+        best, idle = outline_error(*self.outline(), r, h), 0; short = abs(self.outline()[1] - h)
         for k in range(passes):
             r0, h0 = self.outline(); mean = lambda r, h: self.wall(r, h, np.linspace(self.floor, h, 50)).mean()
-            f = 1 / max(1, np.abs(r0 - r).max() / dr, abs(np.log(mean(r0, h0) / mean(r, h))) / thin)
-            if not self.trace(r0 + (r - r0) * f, h0 + (h - h0) * f, gap=gap):
+            f = 1 / max(1, np.abs(r0 - r).max() / dr / grow, abs(np.log(mean(r0, h0) / mean(r, h))) / thin / grow)
+            press = low if not adapt or self.low_share() - share > .05 else None; aim = r0 + (r - r0) * f, h0 + (h - h0) * f
+            asked = outline_error(r0, h0, *aim)
+            if not self.trace(*aim, gap=gap, low=press):
                 return False, k + 1
+            if foot:
+                self.narrow_foot()
+            if adapt and asked - outline_error(*self.outline(), *aim) < .3 * asked:
+                grow = min(4, 2 * grow)
             e = outline_error(*self.outline(), r, h); gained = best - e; best = min(best, e)
+            left = abs(self.outline()[1] - h); rose = short - left; short = min(short, left)
             if e < tol:
                 break
-            if gained >= stall:
+            if gained >= stall or rose >= climb:
                 idle = 0
             elif tighter and gap - tighter >= gap_min - 1e-9:
                 gap -= tighter

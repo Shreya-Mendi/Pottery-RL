@@ -113,3 +113,45 @@ Leaves for Shreya: the PPO reward, the CEM cost, and the step rule in step 10.
   early throws and did not hold up.
 - 2026-12-24, step 3: being tested now: a pinch that tightens only when a pull stops making progress, on early and late moves together.
   No long run starts until this passes on both.
+- 2026-12-24, step 3: tightening the pinch when a pull stalls is dropped. On eight cases (first two moves of four 0.75 kg throws, plus
+  moves 295, 3025, 2557, 65) it collapsed 2 (295 and 2557); the fixed 0.9 pinch collapsed none. One run per case, on Shreya's Mac.
+- 2026-12-24, step 3: pots were left short because the stop rule quit too early (Shreya's catch). It watched outline error only, which barely
+  moves while a pot grows about 1.5 mm a pull. With no early stop, the second move of the four small throws, started from the potter's real
+  shape, ended within 0.15 cm of the target outline in 5-45 pulls with no collapse. Height gained now counts as progress and the cap is 60
+  pulls, was 20. Being tested on ten early and late cases (`scripts/03d_stop_rule_check.py`); the pass mark is in that file.
+- 2026-12-24, step 3: the stop-rule fix FAILS its pass mark. With both first moves played in a row, the bowl ends 0.66 cm off and the vase
+  1.64 cm off (limit 0.2); no collapse. The fix works from a real outline but not after the robot's own first move. Likely cause, not yet
+  tested: potters often narrow the base (36% of first moves and 31% of third moves by more than 0.3 cm), and our clay is glued to the wheel
+  there. In those two throws the base goes 6.1 to 4.9 cm and 7.5 to 6.8 cm.
+- 2026-12-24, step 3: full ten-case result: 7 of 10 meet the pass mark, no collapse. All six late moves and the sphere pass; the bowl (0.66 cm),
+  vase (1.64) and cylinder (1.06) fail (`data/outputs/03d_stop_rule.jsonl`).
+- 2026-12-24, step 3: the glued base is not the main cause. Asking the first move to keep the base at its start width raised the vase and bowl by
+  only 0.1 cm in 12 pulls. Asking for bigger steps did more: 16 mm / 0.6 a pull instead of 4 mm / 0.15 cut the first-move error after
+  six pulls from 0.94 to 0.53 (bowl), 0.92 to 0.42 (vase) and 0.86 to 0.34 cm (cylinder), no collapse. The fingers reached their 200 N limit on
+  the first pull of the vase and cylinder. Bigger steps are not adopted yet: both moves in a row, then the ten cases, come first.
+- 2026-12-24: Shreya: only fixes that are tested to work get pushed.
+- 2026-12-24, step 3: bigger steps with both moves in a row: bowl 0.35, vase 0.59, cylinder 0.38 cm off (limit 0.2), no collapse. Holding the base at its
+  start width gave 0.18, 0.64 and 0.30 against that easier target. The bowl's rim was 2.5 mm thick where about 8 was wanted, so outline error alone can
+  hide a ruined wall. Added to the pass mark, before the next ten-case run: no wall level thinner than half its target.
+- 2026-12-24, step 3: likely main cause: the fingers start 19-22 mm up. In the three failing pots 46-58% of the clay starts below that height and the
+  next real shape has 33-43% there, so the clay to be lifted is never touched (the sphere, which passes: 40% and 34%). Letting the outer finger start 4 mm
+  up (`low` in Pot.trace, off by default) cut the first-move error after five big pulls from 0.36 to 0.24 (cylinder), 0.43 to 0.28 (vase) and 0.56 to
+  0.46 cm (bowl). It did not help the bowl's thin rim (3 mm). Two-move runs are next.
+- 2026-12-24, step 3: with bigger steps and the low start, both moves in a row: cylinder 0.15, vase 0.16, bowl 0.22 cm off (limit 0.2), no collapse.
+- 2026-12-24, step 3: correction: the bowl's 3 mm rim logged above was mostly a measuring error. The rim is tilted (inner edge 6 mm higher) and matching
+  points were compared. Its true thickness was 6.6 mm after six pulls. The wall check now measures across the wall at one height (`Pot.wall_now`).
+- 2026-12-24, step 3: bigger steps and the low start FAIL the ten cases: 5 pass, 4 collapse (sphere's first move, 295, 3025, 2008), bowl 0.22 cm off
+  (`data/outputs/03e_big_low.jsonl`). They suit thick squat pots and break thinner ones. Next: start gentle, double the step only when a pull
+  achieves under 30% of what it asked, and press the foot only while more clay sits low than the target has there. These rules are now tuned on
+  the ten cases, so the 48-run check, not the ten, is the fair test of them.
+- 2026-12-24, step 3: the adaptive version passes 9 of 10 with no collapse (`data/outputs/03f_adapt.jsonl`). The bowl ends 0.209 cm off against 0.2,
+  so the set FAILS. The limit stays as it was. Nothing is pushed.
+- 2026-12-24, step 3: Shreya chose to let the base narrow. The glue alone puts about 0.7-1.7 mm on the bowl's error. After each pull the foot moves in to
+  the radius of the wall just above it, never out, and the clay it gives up goes to the inside of the wall (`Pot.narrow_foot`). This is a rule, not
+  simulated sliding, and the write-up has to say so. Same ten cases and pass mark (`data/outputs/03g_foot.jsonl`).
+- 2026-12-24, step 3: with the narrowing base all ten cases PASS (`data/outputs/03g_foot.jsonl`): bowl 0.17, vase 0.17, cylinder 0.14, sphere 0.15 cm off,
+  no collapse, no wall under 0.7 of its target. Pots still end shorter than the potters' (vase 8.2 of 10.0 cm). The ten were tuned on.
+- 2026-12-24, step 3: 48-run check starts with these settings (`scripts/03b_real_clay.py`). It contains the six late moves and four small throws tuned on, so
+  it is judged on the other 34 moves and four 2.25 kg throws. Pass mark, set before running: at most 3 of the 34 moves collapse, and the median error
+  of the 34 is at most 0.2 cm. The four throws are reported, with no pass mark. If it fails, stop and fix before step 4.
+- Numbers logged above for one-off probes (glued base, step sizes, low start) came from throwaway scripts that are not in the repo.
