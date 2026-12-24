@@ -1,0 +1,36 @@
+{
+ "mujoco": "4.0.0",
+ "nv": 6349,
+ "verts": 2645,
+ "timestep": 0.003,
+ "press": {
+  "ctrl": 60.0,
+  "steps": 500,
+  "sim_s": 1.5,
+  "steps_per_s": 56.2,
+  "peak_dent_mm": 76.54,
+  "end_dent_mm": 76.23,
+  "joint_deg": -133.7,
+  "contacts": 0
+ },
+ "release": {
+  "ctrl": -60.0,
+  "steps": 500,
+  "sim_s": 1.5,
+  "steps_per_s": 70.4,
+  "peak_dent_mm": 79.39,
+  "end_dent_mm": 79.39,
+  "joint_deg": -48.9,
+  "contacts": 0
+ },
+ "finite": true,
+ "warnings": [
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0
+ ]
+}

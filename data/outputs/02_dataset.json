@@ -1,0 +1,49 @@
+{
+ "raw_throws": 828,
+ "raw_outlines": 8164,
+ "flipped": 668,
+ "dropped_repeats": 3,
+ "throws": 828,
+ "outlines": 8161,
+ "moves": 7333,
+ "start_suspect_throws": 3,
+ "potters": {
+  "train": [
+   "French1",
+   "French2",
+   "French4",
+   "French7",
+   "French8",
+   "French9",
+   "Multani2",
+   "Multani5",
+   "Multani6",
+   "Prajapati1",
+   "Prajapati2",
+   "Prajapati4"
+  ],
+  "val": [
+   "French3",
+   "Multani1",
+   "Prajapati3"
+  ],
+  "test": [
+   "French5",
+   "French6",
+   "Multani3",
+   "Multani4",
+   "Prajapati5",
+   "Prajapati6"
+  ]
+ },
+ "throws_per_split": {
+  "train": 475,
+  "test": 238,
+  "val": 115
+ },
+ "moves_per_split": {
+  "train": 3967,
+  "test": 2422,
+  "val": 944
+ }
+}

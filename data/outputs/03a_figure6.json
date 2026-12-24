@@ -1,0 +1,162 @@
+[
+ {
+  "kind": "thrown",
+  "shape": "cylinder",
+  "kg": 0.75,
+  "paper": 2.89,
+  "printed_wall": 2.49,
+  "true_mass_wall": 2.5,
+  "true_mass_full_vm": 2.41,
+  "wall_scale": 0.813
+ },
+ {
+  "kind": "model",
+  "shape": "cylinder",
+  "kg": 0.75,
+  "paper": 2.6,
+  "printed_wall": 2.8,
+  "true_mass_wall": 2.8,
+  "true_mass_full_vm": 2.61,
+  "wall_scale": 0.995
+ },
+ {
+  "kind": "thrown",
+  "shape": "cylinder",
+  "kg": 2.25,
+  "paper": 4.02,
+  "printed_wall": 4.01,
+  "true_mass_wall": 4.01,
+  "true_mass_full_vm": 3.93,
+  "wall_scale": 0.815
+ },
+ {
+  "kind": "model",
+  "shape": "cylinder",
+  "kg": 2.25,
+  "paper": 4.1,
+  "printed_wall": 4.17,
+  "true_mass_wall": 4.22,
+  "true_mass_full_vm": 4.09,
+  "wall_scale": 0.79
+ },
+ {
+  "kind": "thrown",
+  "shape": "bowl",
+  "kg": 0.75,
+  "paper": 5.67,
+  "printed_wall": 5.4,
+  "true_mass_wall": 5.16,
+  "true_mass_full_vm": 4.57,
+  "wall_scale": 0.686
+ },
+ {
+  "kind": "model",
+  "shape": "bowl",
+  "kg": 0.75,
+  "paper": 6.9,
+  "printed_wall": 7.12,
+  "true_mass_wall": 6.25,
+  "true_mass_full_vm": 8.13,
+  "wall_scale": 0.546
+ },
+ {
+  "kind": "thrown",
+  "shape": "bowl",
+  "kg": 2.25,
+  "paper": 8.01,
+  "printed_wall": 9.08,
+  "true_mass_wall": 8.54,
+  "true_mass_full_vm": 7.53,
+  "wall_scale": 0.659
+ },
+ {
+  "kind": "model",
+  "shape": "bowl",
+  "kg": 2.25,
+  "paper": 12.4,
+  "printed_wall": 10.14,
+  "true_mass_wall": 10.76,
+  "true_mass_full_vm": 12.55,
+  "wall_scale": 0.54
+ },
+ {
+  "kind": "thrown",
+  "shape": "sphere",
+  "kg": 0.75,
+  "paper": 5.23,
+  "printed_wall": 4.77,
+  "true_mass_wall": 4.59,
+  "true_mass_full_vm": 4.78,
+  "wall_scale": 0.675
+ },
+ {
+  "kind": "model",
+  "shape": "sphere",
+  "kg": 0.75,
+  "paper": 6.5,
+  "printed_wall": 6.13,
+  "true_mass_wall": 6.81,
+  "true_mass_full_vm": 8.03,
+  "wall_scale": 0.638
+ },
+ {
+  "kind": "thrown",
+  "shape": "sphere",
+  "kg": 2.25,
+  "paper": 7.23,
+  "printed_wall": 7.01,
+  "true_mass_wall": 6.77,
+  "true_mass_full_vm": 6.57,
+  "wall_scale": 0.656
+ },
+ {
+  "kind": "model",
+  "shape": "sphere",
+  "kg": 2.25,
+  "paper": 9.9,
+  "printed_wall": 9.29,
+  "true_mass_wall": 11.45,
+  "true_mass_full_vm": 13.28,
+  "wall_scale": 0.591
+ },
+ {
+  "kind": "thrown",
+  "shape": "vase",
+  "kg": 0.75,
+  "paper": 4.15,
+  "printed_wall": 4.91,
+  "true_mass_wall": 4.74,
+  "true_mass_full_vm": 5.9,
+  "wall_scale": 0.617
+ },
+ {
+  "kind": "model",
+  "shape": "vase",
+  "kg": 0.75,
+  "paper": 12.5,
+  "printed_wall": 24.53,
+  "true_mass_wall": 18.25,
+  "true_mass_full_vm": 21.24,
+  "wall_scale": 0.479
+ },
+ {
+  "kind": "thrown",
+  "shape": "vase",
+  "kg": 2.25,
+  "paper": 6.01,
+  "printed_wall": 6.87,
+  "true_mass_wall": 6.87,
+  "true_mass_full_vm": 8.18,
+  "wall_scale": 0.64
+ },
+ {
+  "kind": "model",
+  "shape": "vase",
+  "kg": 2.25,
+  "paper": 18.8,
+  "printed_wall": 31.87,
+  "true_mass_wall": 26.04,
+  "true_mass_full_vm": 32.34,
+  "wall_scale": 0.481
+ }
+]
