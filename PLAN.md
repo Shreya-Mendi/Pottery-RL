@@ -187,3 +187,43 @@ Leaves for Shreya: the PPO reward, the CEM cost, and the step rule in step 10.
   Smoothing out tracing bumps (added after seeing this, one trial per cell) shrinks it from 4.9 to 3.6 points (2.4-4.8), still 12 of 12. They go tall early (15.2 against 11.3 cm at the halfway step) and shape later.
   So if potters' steps help the robot, lower own-weight stress is not why. Finger load is not covered here; step 5 tests it.
   Success tolerance: median 0.36 cm, from 0.12 to 1.02 by potter, form and mass (`04_tolerance.csv`).
+- 2026-12-24, step 5, route c fixed before it was built or run. Shreya chose its step limit: no step may be bigger (outline error) than the biggest step the potter took in that
+  same throw. Same number of steps as the potter. The planner may move radius and height at different rates between the first and last outline. Among those routes it takes the
+  one whose in-between shapes have the lowest highest own-weight stress, and among equals the one with the most even steps. So "lowest stress" means lowest within that family.
+- 2026-12-24, step 5: the four routes are built (`src/wheel/routes.py`) and checked on nine training throws (`scripts/05_route_check.py`, `data/outputs/05_route_check.txt`): same
+  number of steps in b, c and d, no planned step over the cap, and the cap is never below the even step in all 475 throws. The planned route's peak is below the even route's in
+  9 of 9 and below the potter's in 8 of 9. The exception (large sphere, 0.31 against 0.25) shows potters use shapes outside the planner's family.
+  Warning noted before any run: route c keeps the pot low and leaves one big jump to the end (large vase: 6.4 to 15.7 cm). Own-weight stress does not see how hard that jump is.
+- 2026-12-24, step 6: first GPU run (Kaggle, T4, driver 580.178.04, `data/outputs/06_gpu_kaggle_t4.txt`). The full pull finished, at most 0.38 mm from MuJoCo. Under hard contact: 14, 182, 496, 671 and
+  745 steps/s in total for 1, 16, 64, 256 and 1,024 pots, or 0.4, 5.1, 13.9, 18.7 and 20.8 times one Kaggle CPU core. One full throw takes about 80 pulls of 3,500 steps, so 30 free hours on
+  both T4s give very roughly 500 full throws a week. Enough for step 5's scripted runs, far too few to train 12 policies. Training needs the simplified ring model (step 6's other option).
+- 2026-12-24, step 6, ring model (Shreya: build it). Fixed before any of its data was made: MuJoCo makes random pulls (`scripts/06_ring_data.py`): a real training outline, a target one to
+  three steps on, pull size 1-8 times the gentle step, pinch gap 0.6-1.1, low start on or off, up to three pulls in a row. The rough ones are there so that it sees collapses.
+  Its constants are fitted on 9 training potters and judged on 3 others, one per community, drawn by seed. Pass mark, on those 3 potters' pulls that finish in MuJoCo: median outline difference
+  at most 0.05 cm and at most a third of how far a pull really moves the outline; median height difference at most 0.1 cm. On all their pulls: balanced accuracy for collapse at least 0.75.
+  And at least 100 times faster than MuJoCo on one core. If it fails, it is not used for training.
+- 2026-12-24, step 6, ring model so far, looking only at the fitting potters (31 jobs, 45 pulls that held): a first version with plain springs missed badly. MuJoCo's clay ignores the first
+  millimetres of a push, moves as one piece along its height, and gets lower when it opens. Rebuilt on those three facts. Leaving out one fitting potter at a time: outline 0.073 cm (needs 0.05),
+  height 0.113 cm (needs 0.1), collapse accuracy about 0.81 (needs 0.75). Not good enough yet. The three judging potters have not been looked at.
+  The data stops at 120 jobs instead of 240 for time (decided before judging). The model is judged once, on all judging-potter pulls in jobs 0-119.
+- 2026-12-24, step 3: two more throws without a pass mark: small cylinder finished (0.16 cm off, 16.1 of 18.5 cm tall); small sphere collapsed on its fifth of eight moves.
+- 2026-12-25, step 6, ring model at 106 of 120 jobs, fitting potters only (176 pulls that held, one potter left out at a time): outline 0.055 cm, height 0.066 cm. A pull moves the outline
+  0.118 cm (median), so the "at most a third" half of the pass mark asks for about 0.039 cm, stricter than 0.05. Tried and dropped: letting each push carry the wall above it up the climb
+  (0.065 cm, worse). Adding a small learned correction to the sideways movement, trained on the same pulls: 0.044 cm, height 0.078 cm; with half the pulls it gets 0.049-0.054 cm, so more pulls help.
+  Collapse accuracy 0.70 with 24 collapses, below the 0.75 needed. So, before any judging: jobs 120-279 add pulls from fitting potters only. The judging set stays jobs 0-119, judged once.
+- 2026-12-25, step 6: the collapse rule now also sees how wide the base is and which way the push goes (narrow bases collapse more). Fitting potters, one left out at a time, 25 collapses in 201 pulls:
+  accuracy 0.75 with the learned correction, 0.78 without. That is on the line, with few collapses, so it could fall either way on the judging potters.
+- 2026-12-25, step 6, ring model with all of jobs 0-279 (fitting potters only, 501 pulls, 64 collapses, one potter left out at a time): same recipe 0.046 cm against 0.040 needed, so not judged yet.
+  MuJoCo repeats a pull to 0.001 cm (20 pulls, clay turned a third of a mesh cell), so what is left is the model's own error, not noise. Before any judging: jobs 280-559 add more fitting-potter
+  pulls, and the learned correction gets bigger, sees the target's slope and the ring's neighbours, and also corrects height. The pass mark and the judging set (jobs 0-119, judged once) stay the same.
+- 2026-12-25, step 6, ring model recipe fixed, before the extra pulls are in and before judging: physics, then a learned sideways correction (half ridge on 1,200 random features, half the mean of
+  four small nets, both fitted to the mean distance the pass mark uses), then a learned correction of radius and height at each ring, and a collapse rule with 17 plain inputs. Fitting potters, one
+  left out at a time, 501 pulls: outline 0.037 cm (0.040 needed), height 0.067 cm, collapse accuracy 0.85. About 25 variants were compared this way, so these are slightly optimistic. Five net sizes
+  and inputs gave the same (0.036-0.037), so the simplest was kept. 1.4 ms per pull.
+- 2026-12-25, step 6, ring model with all of jobs 0-559 (fitting potters, one left out at a time, 1,001 pulls, 132 collapses), logged before judging: outline 0.035 cm (0.036 needed, a third of the 0.108 cm a pull moves),
+  height 0.066 cm, collapse accuracy 0.86. By potter the outline runs from 0.029 to 0.047 cm; five of nine are under a third of their own movement, four are over (French1, Multani6, Prajapati1, Prajapati4). Recipe unchanged. Judged next, once.
+- 2026-12-25, step 6, ring model judged once on the three unseen potters (31 pots, 71 pulls, 12 collapses): PASS (`data/outputs/06_ring_fit.json`). Outline 0.038 cm (0.049 allowed, a third of the 0.148 cm a pull moves
+  there), height 0.060 cm (0.1 allowed), collapse accuracy 0.91 (0.75 needed), about 38,000 times faster than MuJoCo per pull in a batch of 1,001 on one core and about 17,000 times one pull at a time.
+  Looked at after judging, nothing changed because of it: each of the three potters is under the outline mark alone (0.036-0.048 cm). Resampling pots gives 0.031-0.050 cm, and 94% of resamples pass, so the pass is
+  clear but not by a wide margin. It caught all 12 collapses, 8 of them from one potter, and called a collapse on 11 of the 59 pulls that held (19%), so training on it will be too careful.
+  Fed its own output for three pulls (19 pots that held), the error stayed at 0.06, 0.07 and 0.06 cm. Whole throws take about 80 pulls and are not tested yet: that comes before training, against MuJoCo throws.
