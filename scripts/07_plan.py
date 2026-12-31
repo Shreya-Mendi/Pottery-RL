@@ -118,7 +118,7 @@ def money():
 def real(i, route, c, seed=0, most=None, tag=""):
     """Throw i on one route in MuJoCo. Before every pull the planner looks at the real pot, averaged around the wheel, and plans in the ring model. most: stop after this many pulls (tests)."""
     q, first, W = ways(i); way = W[route]; B.Pot = M.Saved; M.Saved.file = SAVE / f"{i}_{route}_{seed}{tag and '_' + tag if c is cost else '_test'}.pkl"; M.Saved.book = pickle.loads(M.Saved.file.read_bytes()) if M.Saved.file.exists() else []
-    p = B.pot(q.r_cm, q.height_cm, q["shape"], q.clay_kg, M.YS, True); t = L.Planner(c, 1000 * seed + i); end = np.array(way[-1][0])[None], np.array([way[-1][1]]); ok, log, picks, goal = True, [], [], way[-1]; gap = lambda r, h: 100 * float(outline_error(*[np.asarray(x)[None] for x in p.outline()], np.asarray(r)[None], np.array([h]))[0])
+    p = B.pot(q.r_cm, q.height_cm, q["shape"], q.clay_kg, M.YS, True); p.lines = []; t = L.Planner(c, 1000 * seed + i); end = np.array(way[-1][0])[None], np.array([way[-1][1]]); ok, log, picks, goal = True, [], [], way[-1]; gap = lambda r, h: 100 * float(outline_error(*[np.asarray(x)[None] for x in p.outline()], np.asarray(r)[None], np.array([h]))[0])
     for s, (r, h) in enumerate(way):
         if route == "a" and s and gap(*goal) < M.NEAR:
             break
@@ -146,7 +146,8 @@ def mujoco():
     """Three planned pulls in MuJoCo on a small pot, made twice: the second time from the saved file."""
     i = practice(1)[0]; f = SAVE / f"{i}_d_0_test.pkl"; f.unlink(missing_ok=True); ok = []; t = time.time(); a = real(i, "d", CLOSE, most=3); t1 = time.time() - t; t = time.time(); b = real(i, "d", CLOSE, most=3); t2 = time.time() - t
     ok.append(say("planned pulls run in MuJoCo", a["pulls"] == 3 or not a["ok"], f"throw {i}: {a['pulls']} pulls, held {a['ok']}, {t1:.0f} s")); ok.append(say("a restart repeats them from the saved file", a == b and t2 < t1, f"{t2:.0f} s"))
-    print("  cm off after each pull, expected by the ring model | in MuJoCo:", [(round(x["expected"]["err"][1], 3), x.get("got")) for x in a["each"]]); f.unlink(missing_ok=True); return all(ok)
+    print("  cm off after each pull, expected by the ring model | in MuJoCo:", [(round(x["expected"]["err"][1], 3), x.get("got")) for x in a["each"]]); f.unlink(missing_ok=True)
+    x = real(i, "d", NOTHING); f.unlink(missing_ok=True); ok.append(say("a throw without a single pull is written down too", x["pulls"] == 0 and x["ok"] and x["each"] == [] and x["h_got"] > 0)); return all(ok)
 
 
 def setting(words):
@@ -186,11 +187,15 @@ def test(n):
     ids = M.plan(); done = {(r["throw_id"], r["route"]) for r in map(json.loads, OUT.read_text().splitlines())} if OUT.exists() else set(); jobs = [(i, r) for i in ids for r in "dbca" if (i, r) not in done]; t = time.time()
     with ProcessPoolExecutor(n, max_tasks_per_child=1) as ex:
         list(ex.map(ways, ids))
-        for k, f in enumerate(as_completed([ex.submit(tested, j) for j in jobs]), len(done) + 1):
-            r = f.result()
+        k, runs, bad = len(done), {ex.submit(tested, j): j for j in jobs}, []
+        for f in as_completed(runs):
+            if f.exception():                              # one broken run must not stop the others from being written down
+                bad.append(runs[f]); print(f"FAILED {runs[f]}: {f.exception()!r}", flush=True); continue
             with OUT.open("a") as o:
-                o.write(json.dumps(r) + "\n")
-            print(f"{k} of {4 * len(ids)} runs, {time.time() - t:.0f} s", flush=True)
+                o.write(json.dumps(f.result()) + "\n")
+            k += 1; print(f"{k} of {4 * len(ids)} runs, {time.time() - t:.0f} s", flush=True)
+    if bad:
+        sys.exit(f"{len(bad)} runs failed and are not written down: {bad}")
 
 
 def compare(f=OUT):
