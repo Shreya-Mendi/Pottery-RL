@@ -450,3 +450,19 @@ Leaves for Shreya: the PPO reward, the CEM cost, and the step rule in step 10.
 - 2026-12-30, step 7, a bug in `scripts/07_plan.py`, found and fixed with 105 of 192 runs done. In run 59 d the planner made no pull at any step, which it may; the line that writes a run down needed at least one pull and stopped with an error. The other runs went on, but none was written down for 85 minutes. Nothing was lost: 11 finished runs were read back from their saved pulls.
   The fix: a run without pulls is written down like any other, and one broken run no longer stops the rest and is named. The planner and the cost are untouched (hash b1272f). Checked: four finished runs come out exactly as written before; a new test makes a throw without pulls; the final table takes such a run (tried on step 5's own results).
   Seen by accident: that 59 d made no pulls, and that 732 a and 732 c made one each. No other result was looked at. Runs without pulls count as they end: not a collapse, and a success only if the first shape was already inside the potter's tolerance. How many there are is reported with the results.
+- 2026-12-31, step 7, the planner's comparison is done: 192 of 192 runs, 48 throws, 12 training potters, frozen cost b1272f (`data/outputs/07_plan.jsonl`, table by `scripts/07_plan.py compare`). About 90 hours of computing, local only. Test potters not opened.
+
+  | Route | Success | Collapse | Error of held, cm | Height of held | Script's success / collapse (step 5) |
+  |---|---|---|---|---|---|
+  | d potter's steps | 52% (25 of 48) | 10% (5) | 0.302 | 0.83 | 60% / 27% |
+  | b evenly spaced | 44% (21) | 15% (7) | 0.392 | 0.79 | 35% / 17% |
+  | c lowest stress | 38% (18) | 12% (6) | 0.401 | 0.77 | 35% / 12% |
+  | a straight | 23% (11) | 21% (10) | 0.543 | 0.72 | 31% / 25% |
+
+  Main question, by the rule fixed before. Potter's steps minus evenly spaced: +8 points (-4 to +21). It takes in zero, so step 5's lead over evenly spaced steps (+25) does NOT hold with a robot that plans. Minus lowest stress: +15 (+2 to +29), holds. Minus straight: +29 (+17 to +42), holds. Collapse: no difference shown (-4, -2 and -10 points, all intervals take in zero).
+  Second question, planner minus script. Success: no difference shown, all routes -2 points (-8 to +5). Collapse: fewer falls on the potter's steps, -17 points (-27 to -6); not shown on the others or on all together, -6 (-12 to +1).
+  Checks added after seeing the table. The lead over lowest stress is fragile: 10 throws against 3, five potters for it and one against, leaving out one potter makes the interval take in zero in 5 of 12 cases, and a sign-flip test over potters gives p = 0.13. The lead over straight is solid (12 of 12, p = 0.008). Step 5's other scores still favour the potter's steps over evenly spaced (success with height within 10%: +15, +6 to +23; error where both held: -0.13 cm, -0.28 to -0.01), but they were not the main question and do not replace it.
+  When pots fall: 28 falls in 8,116 pulls, half of them on the first pull. The planner's own chances added up to 79 falls, so it is too careful with small risks: 6,398 pulls with a chance under 1% added up to 24, and none fell. With a fall worth only 0.5 cm it also gambles: 27 pulls with a chance over 20%, 9 fell. Falls did not follow large wobble (1 fall in the 408 pulls made after more than 6 mm).
+  On the potter's steps the planner drops fewer pots than the script but ends further from the shape (0.299 against 0.182 cm on the 35 throws both held). Too much care is a likely reason; it is not tested.
+  One run made no pulls (59 d, not a success). Held pots, planner | script: wobble 4.7 | 5.0, 3.5 | 3.6, 3.4 | 3.6, 3.3 | 4.1 mm and force 157 | 159, 116 | 110, 128 | 117, 155 | 140 for d, b, c, a.
+  Same limits as step 5. Half of the script's throws were made on the Mac with a slightly looser bowl check, all of the planner's here.
